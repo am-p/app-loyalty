@@ -21,6 +21,11 @@ type GiftCardToken struct {
 
 func GiftCardHash(token string) [32]byte { return sha256.Sum256([]byte(token)) }
 
+const giftCardBatchBranchAccess = `(mm.rol IN ('PROPIETARIO','ADMINISTRADOR') OR EXISTS(
+	SELECT 1 FROM membresias_sucursales ms
+	WHERE ms.membresia_id=mm.id AND ms.marca_id=mm.marca_id AND ms.sucursal_id=b.sucursal_id AND ms.activo
+))`
+
 func (r *Repository) CreateGiftCardBatch(ctx context.Context, actorID, brandID int64, req model.GiftCardCreateRequest, tokens []GiftCardToken, claimBase string) (model.GiftCardBatch, error) {
 	tx, err := r.Pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.Serializable})
 	if err != nil {
@@ -80,7 +85,7 @@ func (r *Repository) GiftCardBatch(ctx context.Context, actorID, brandID int64, 
 		JOIN sucursales s ON s.id=b.sucursal_id
 		JOIN membresias_marca mm ON mm.marca_id=b.marca_id AND mm.usuario_id=$1 AND mm.activo
 		LEFT JOIN gift_card_codes c ON c.batch_id=b.id
-		WHERE b.marca_id=$2 AND b.id=$3 AND b.deleted_at IS NULL
+		WHERE b.marca_id=$2 AND b.id=$3 AND b.deleted_at IS NULL AND `+giftCardBatchBranchAccess+`
 		GROUP BY b.id,m.nombre,s.nombre`, actorID, brandID, batchID).
 		Scan(&batch.ID, &batch.BrandID, &batch.BrandName, &batch.BranchID, &batch.BranchName, &batch.Title, &batch.ProgramType, &batch.Amount, &batch.Quantity, &batch.RedeemedCount, &batch.Status, &batch.ExpiresAt, &batch.CreatedAt, &batch.SocialLinks)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -128,7 +133,14 @@ func (r *Repository) GiftCardBatch(ctx context.Context, actorID, brandID int64, 
 }
 
 func (r *Repository) ListGiftCardBatches(ctx context.Context, actorID, brandID int64) ([]model.GiftCardBatch, error) {
-	rows, err := r.Pool.Query(ctx, `SELECT b.id,b.marca_id,m.nombre,b.sucursal_id,s.nombre,b.titulo,b.programa_tipo,b.cantidad,b.total_codigos,count(c.redeemed_at),b.estado,b.expires_at,b.created_at FROM gift_card_batches b JOIN marcas m ON m.id=b.marca_id JOIN sucursales s ON s.id=b.sucursal_id JOIN membresias_marca mm ON mm.marca_id=b.marca_id AND mm.usuario_id=$1 AND mm.activo LEFT JOIN gift_card_codes c ON c.batch_id=b.id WHERE b.marca_id=$2 AND b.deleted_at IS NULL GROUP BY b.id,m.nombre,s.nombre ORDER BY b.created_at DESC`, actorID, brandID)
+	rows, err := r.Pool.Query(ctx, `SELECT b.id,b.marca_id,m.nombre,b.sucursal_id,s.nombre,b.titulo,b.programa_tipo,b.cantidad,b.total_codigos,count(c.redeemed_at),b.estado,b.expires_at,b.created_at
+		FROM gift_card_batches b
+		JOIN marcas m ON m.id=b.marca_id
+		JOIN sucursales s ON s.id=b.sucursal_id
+		JOIN membresias_marca mm ON mm.marca_id=b.marca_id AND mm.usuario_id=$1 AND mm.activo
+		LEFT JOIN gift_card_codes c ON c.batch_id=b.id
+		WHERE b.marca_id=$2 AND b.deleted_at IS NULL AND `+giftCardBatchBranchAccess+`
+		GROUP BY b.id,m.nombre,s.nombre ORDER BY b.created_at DESC`, actorID, brandID)
 	if err != nil {
 		return nil, err
 	}
