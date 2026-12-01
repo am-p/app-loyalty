@@ -16,9 +16,9 @@ func TestPostgresGiftCardSocialSnapshot(t *testing.T) {
 	pool, repo, svc := codeFixture(t)
 	ctx := t.Context()
 	merchant := fixtureReviews(t, pool)
-	apply := func(direction string) {
+	apply := func(migration, direction string) {
 		t.Helper()
-		sql, err := os.ReadFile("../../migrations/0055_gift_card_social_links." + direction + ".sql")
+		sql, err := os.ReadFile("../../migrations/" + migration + "." + direction + ".sql")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -27,8 +27,9 @@ func TestPostgresGiftCardSocialSnapshot(t *testing.T) {
 		}
 	}
 
-	apply("down")
-	if _, err := pool.Exec(ctx, `DELETE FROM schema_migrations WHERE version='0055'`); err != nil {
+	apply("0056_gift_card_redemption_anonymization", "down")
+	apply("0055_gift_card_social_links", "down")
+	if _, err := pool.Exec(ctx, `DELETE FROM schema_migrations WHERE version IN ('0055', '0056')`); err != nil {
 		t.Fatal(err)
 	}
 	if err := repo.CheckSchema(ctx, "0054"); err != nil {
@@ -39,7 +40,7 @@ func TestPostgresGiftCardSocialSnapshot(t *testing.T) {
 		VALUES($1,$2,$3,$4,$5,'Lote anterior','PUNTOS',5,1)`, legacyID, merchant.brand, merchant.branch, merchant.program, merchant.owner); err != nil {
 		t.Fatal(err)
 	}
-	apply("up")
+	apply("0055_gift_card_social_links", "up")
 	if _, err := pool.Exec(ctx, `INSERT INTO schema_migrations(version) VALUES('0055')`); err != nil {
 		t.Fatal(err)
 	}

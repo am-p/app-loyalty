@@ -322,3 +322,13 @@ reimpresión usa los valores guardados aunque el comercio actualice su perfil.
 Configurar `EXPECTED_SCHEMA_VERSION=0055` después de aplicar la migración. Si
 hace falta revertir la aplicación, usar una imagen compatible con el manifiesto
 0055 y conservar las selecciones. El DOWN elimina las selecciones de redes.
+
+### 0056 · Anonimización de canjes de Gift Cards
+
+Permite desvincular al cliente y su movimiento durante la baja de la cuenta.
+El código conserva la fecha del canje y queda inutilizable. Mientras los vínculos
+existen, la restricción exige que ambos estén presentes.
+
+Publicar la API con `EXPECTED_SCHEMA_VERSION=0056`. Si hay canjes anonimizados,
+el DOWN queda bloqueado por la restricción anterior. Recuperar la aplicación con
+una imagen que admita 0056 y conserve esos canjes.
