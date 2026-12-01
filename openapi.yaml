@@ -1190,6 +1190,7 @@ paths:
       tags: [Marcas]
       operationId: listGiftCardBatches
       summary: Lista los lotes de Gift Cards de la marca
+      description: Propietarios y administradores ven los lotes de toda la marca. El resto del personal ve los lotes de sus sucursales asignadas.
       x-puntazo-implementation: IMPLEMENTED
       responses:
         '200':
@@ -1234,6 +1235,7 @@ paths:
       tags: [Marcas]
       operationId: getGiftCardBatch
       summary: Consulta un lote para ver sus canjes y reimprimir los códigos disponibles
+      description: Requiere acceso a la sucursal del lote. Los canjes de cuentas anonimizadas conservan su fecha sin incluir datos del cliente.
       x-puntazo-implementation: IMPLEMENTED
       responses:
         '200':
