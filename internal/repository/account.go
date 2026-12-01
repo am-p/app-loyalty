@@ -282,6 +282,10 @@ func (r *Repository) AnonymizeAccount(ctx context.Context, id int64, expectedVer
 	if _, err = tx.Exec(ctx, `DELETE FROM web_push_subscriptions WHERE usuario_id=$1`, id); err != nil {
 		return time.Time{}, err
 	}
+	// Keep redeemed Gift Cards spent and counted without retaining links to deleted personal data.
+	if _, err = tx.Exec(ctx, `UPDATE gift_card_codes SET redeemed_by=NULL,movement_id=NULL WHERE redeemed_by=$1`, id); err != nil {
+		return time.Time{}, err
+	}
 	// Remove the customer's ledger, but preserve other customers' balances and
 	// movements after removing attribution to a departing staff member.
 	for _, statement := range []string{
