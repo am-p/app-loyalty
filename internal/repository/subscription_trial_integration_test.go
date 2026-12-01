@@ -58,7 +58,7 @@ func TestPostgresFirstLoginTrialAndCheckoutRecovery(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	start := time.Date(2026, 9, 30, 15, 0, 0, 0, time.UTC)
+	start := time.Now().UTC().Truncate(time.Microsecond)
 	if err := repo.CreateSession(ctx, uuid.NewString(), user, []byte("first"), start.AddDate(0, 0, 60), start, 1); err != nil {
 		t.Fatal(err)
 	}
