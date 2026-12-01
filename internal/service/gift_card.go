@@ -100,7 +100,13 @@ func (s *Service) RedeemGiftCard(ctx context.Context, customerID int64, token st
 	if !validGiftCardToken(token) {
 		return model.GiftCardRedemption{}, ErrInvalidRequest
 	}
-	return s.Repo.RedeemGiftCard(ctx, customerID, token)
+	var redemption model.GiftCardRedemption
+	err := retry(ctx, func() error {
+		var err error
+		redemption, err = s.Repo.RedeemGiftCard(ctx, customerID, token)
+		return err
+	})
+	return redemption, err
 }
 
 func validGiftCardToken(token string) bool {

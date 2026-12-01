@@ -216,8 +216,12 @@ func (r *Repository) RedeemGiftCard(ctx context.Context, customerID int64, token
 		return model.GiftCardRedemption{}, ErrGiftCardUnavailable
 	}
 	var accountType string
-	if err = tx.QueryRow(ctx, `SELECT tipo_cuenta FROM usuarios WHERE id=$1 AND activo AND deleted_at IS NULL FOR SHARE`, customerID).Scan(&accountType); err != nil {
+	err = tx.QueryRow(ctx, `SELECT tipo_cuenta FROM usuarios WHERE id=$1 AND activo AND deleted_at IS NULL FOR SHARE`, customerID).Scan(&accountType)
+	if errors.Is(err, pgx.ErrNoRows) {
 		return model.GiftCardRedemption{}, ErrNotFound
+	}
+	if err != nil {
+		return model.GiftCardRedemption{}, err
 	}
 	if accountType != "CLIENTE_FINAL" {
 		return model.GiftCardRedemption{}, ErrInvalidRequest
